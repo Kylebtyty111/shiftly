@@ -1,0 +1,169 @@
+/* Native inputs keep keyboard/VoiceOver semantics while their appearance follows the theme. */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 7px;
+  background: var(--surface);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px;
+  vertical-align: middle;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    box-shadow 140ms;
+}
+.check-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+}
+input[type='checkbox']:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2330343b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10 3.6 3.5 7.4-7'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:indeterminate {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2330343b' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M5 10h10'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:hover:not(:disabled) {
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  border-color: var(--accent-ink);
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 4px;
+}
+input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.update-banner {
+  gap: 14px;
+  padding: 13px 15px;
+  border-color: transparent;
+  border-radius: 20px;
+}
+.update-banner > span {
+  flex: 1;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.update-banner > .update-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  color: #30343b;
+  background: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 650;
+  box-shadow: 0 3px 8px #00000006;
+  white-space: nowrap;
+}
+.update-banner > .update-action:hover:not(:disabled) {
+  filter: brightness(1.035);
+}
+.confirmation {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 36px));
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 80px #00000026;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.confirmation::backdrop {
+  background: #17171d70;
+  backdrop-filter: blur(5px);
+}
+.confirmation-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: var(--muted);
+}
+.confirmation-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 22px;
+  border-radius: 19px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.confirmation-danger .confirmation-icon {
+  background: color-mix(in srgb, var(--danger) 13%, var(--surface));
+  color: var(--danger);
+}
+.confirmation h2 {
+  font-size: 1.4rem;
+  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+}
+.confirmation p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.confirmation-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+}
+.confirmation-actions > button {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border-radius: 15px;
+}
+.confirmation-actions .danger-button {
+  background: #b24655;
+  color: #fff;
+}
+@media (max-width: 360px) {
+  .confirmation {
+    padding: 24px 20px;
+  }
+  .confirmation-actions {
+    flex-direction: column-reverse;
+  }
+  .update-banner {
+    gap: 8px;
+  }
+  .update-banner > .update-action {
+    padding: 10px 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation[open] {
+    animation: page-enter 170ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  input[type='checkbox'] {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+}
