@@ -187,6 +187,15 @@ describe('Расчётные периоды и задолженность', () =
     ).toThrow())
 })
 describe('Безопасный экспорт', () => {
+  it('CSV показывает часы, ставку и начисление работодателя с десятичной запятой', () => {
+    const csv = csvExport([{ ...shift, workedMinutes: 720 }], 'RUB')
+    const [header, row] = csv.split('\r\n')
+    expect(header).toContain('Отработано (часов)')
+    expect(header).toContain('Начислено от работодателя (RUB)')
+    expect(header).not.toContain('Минуты')
+    expect(row.split(';').slice(1, 4)).toEqual(['"12"', '"300,00"', '"3600,00"'])
+    expect(row).toContain('"4100,00"')
+  })
   it('CSV нейтрализует формулу в заметке', () => {
     const csv = csvExport([{ ...shift, note: '=HYPERLINK("bad")' }], 'RUB')
     expect(csv).toContain('"\'=HYPERLINK')

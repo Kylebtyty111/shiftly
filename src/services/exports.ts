@@ -95,6 +95,7 @@ export function calendarExport(
   return lines.map(fold).join('\r\n') + '\r\n'
 }
 export function csvExport(shifts: Shift[], currency: string) {
+  const amount = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
   const cell = (value: string | number) => {
     let text = String(value)
     if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = `'${text}`
@@ -103,12 +104,13 @@ export function csvExport(shifts: Shift[], currency: string) {
   const rows: (string | number)[][] = [
     [
       'Дата',
-      'Минуты',
-      `Почасовой (${currency})`,
-      'Процент от чеков',
-      'Чаевые',
-      'Итого',
-      'Работодатель',
+      'Отработано (часов)',
+      `Ставка за час (${currency})`,
+      `Оплата за отработанные часы (${currency})`,
+      `Заработано от чеков (${currency})`,
+      `Чаевые (${currency})`,
+      `Всего заработано (${currency})`,
+      `Начислено от работодателя (${currency})`,
       'Заметка',
     ],
   ]
@@ -116,12 +118,16 @@ export function csvExport(shifts: Shift[], currency: string) {
     const e = earnings(s)
     rows.push([
       s.date,
-      s.workedMinutes,
-      (e.hourly / 100).toFixed(2),
-      (e.commission / 100).toFixed(2),
-      (e.tips / 100).toFixed(2),
-      (e.total / 100).toFixed(2),
-      (e.employer / 100).toFixed(2),
+      (s.workedMinutes / 60)
+        .toFixed(4)
+        .replace(/\.?0+$/, '')
+        .replace('.', ','),
+      amount(s.hourlyRate),
+      amount(e.hourly),
+      amount(e.commission),
+      amount(e.tips),
+      amount(e.total),
+      amount(e.employer),
       s.note,
     ])
   })
