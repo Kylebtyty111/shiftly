@@ -14,6 +14,7 @@ import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3 } f
 import {
   dateLabel,
   dateRange,
+  monthGridDates,
   dayAdd,
   monthAdd,
   monthStart,
@@ -330,7 +331,7 @@ export function PickerInput({
                     ))}
                   </div>
                   <div className="calendar-grid">
-                    {dateRange(weekStart(view), dayAdd(weekStart(view), 42)).map((d) => (
+                    {monthGridDates(view).map((d) => (
                       <button
                         type="button"
                         key={d}

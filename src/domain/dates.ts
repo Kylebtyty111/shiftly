@@ -19,6 +19,11 @@ export function dateRange(start: string, endExclusive: string) {
   const count = Math.max(0, Math.min(110000, dayDiff(endExclusive, start)))
   return Array.from({ length: count }, (_, i) => dayAdd(start, i))
 }
+export function monthGridDates(date: string) {
+  const first = monthStart(date)
+  const last = dayAdd(monthAdd(first, 1), -1)
+  return dateRange(weekStart(first), dayAdd(weekStart(last), 7))
+}
 export function monthDay(month: string, day: number, offset = 0) {
   const first = monthAdd(monthStart(month), offset)
   const last = dayAdd(monthAdd(first, 1), -1)

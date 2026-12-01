@@ -16,6 +16,7 @@ import {
   today,
   weekStart,
   dateRange,
+  monthGridDates,
 } from '../domain/dates'
 import { scheduleDay, dayTypes } from '../domain/schedule'
 import { useAppData } from '../app/context'
@@ -160,7 +161,7 @@ export function CalendarGrid({
 }) {
   const data = useAppData()
   const first = compact ? weekStart(selected) : weekStart(monthStart(month))
-  const dates = dateRange(first, dayAdd(first, compact ? 7 : 42))
+  const dates = compact ? dateRange(first, dayAdd(first, 7)) : monthGridDates(month)
   return (
     <div className="calendar">
       <div className="calendar-heading">
