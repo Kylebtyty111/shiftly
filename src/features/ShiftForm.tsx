@@ -8,9 +8,10 @@ import { decimalUnits, earnings, money, workedMinutes } from '../domain/money'
 import { dateLabel, today } from '../domain/dates'
 import { saveShift } from '../services/repository'
 export function ShiftForm({ date, done }: { date: string; done: () => void }) {
-  const { settings: s, shifts } = useAppData(),
+  const { settings: s, shifts, overrides } = useAppData(),
     { run, busy } = useFeedback()
   const old = shifts.find((s) => s.date === date)
+  const plan = overrides.find((o) => o.date === date)
   const [shift, setShift] = useState<Shift>(
     () =>
       old || {
@@ -18,10 +19,17 @@ export function ShiftForm({ date, done }: { date: string; done: () => void }) {
         date,
         shiftType: 'work',
         completionStatus: 'completed',
-        startTime: s.defaultShiftStart,
-        endTime: s.defaultShiftEnd,
+        startTime: plan?.plannedStart || s.defaultShiftStart,
+        endTime: plan?.plannedEnd || s.defaultShiftEnd,
         breakMinutes: s.defaultBreakMinutes,
-        workedMinutes: workedMinutes(s.defaultShiftStart, s.defaultShiftEnd, s.defaultBreakMinutes),
+        workedMinutes: Math.max(
+          1,
+          workedMinutes(
+            plan?.plannedStart || s.defaultShiftStart,
+            plan?.plannedEnd || s.defaultShiftEnd,
+            0,
+          ) - s.defaultBreakMinutes,
+        ),
         hourlyRate: s.defaultHourlyRate,
         checkAmount: 0,
         commissionPercent: s.defaultCommissionPercent,

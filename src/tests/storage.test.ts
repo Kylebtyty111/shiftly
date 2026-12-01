@@ -20,6 +20,8 @@ import {
   savePayment,
   saveRule,
   ensurePeriods,
+  removeExtra,
+  savePlannedTime,
 } from '../services/repository'
 import { today, dayAdd, monthStart } from '../domain/dates'
 const shift: Shift = {
@@ -58,6 +60,55 @@ beforeEach(async () => {
   await db.metadata.update('metadata', { onboardingCompleted: true })
 })
 afterAll(() => db.close())
+describe('Планирование подработки', () => {
+  it('убирает случайную подработку полностью и возвращает выходной', async () => {
+    await setDay('2024-01-03', 'extra')
+    await removeExtra('2024-01-03')
+    expect(await db.overrides.where('date').equals('2024-01-03').count()).toBe(0)
+    expect(await db.shifts.count()).toBe(0)
+  })
+  it('убирает ранее отменённую подработку без красной отметки', async () => {
+    await setDay('2024-01-03', 'extra')
+    await setDay('2024-01-03', 'cancel')
+    await removeExtra('2024-01-03')
+    expect(await db.overrides.count()).toBe(0)
+  })
+  it('не удаляет финансовую запись при попытке убрать подработку', async () => {
+    await setDay('2024-01-03', 'extra')
+    await saveShift({ ...shift, date: '2024-01-03' })
+    await expect(removeExtra('2024-01-03')).rejects.toThrow()
+    expect(await db.shifts.count()).toBe(1)
+    expect(await db.overrides.count()).toBe(1)
+  })
+  it('сохраняет время подработки независимо от стандартного и не начисляет заработок', async () => {
+    await setDay('2024-01-03', 'extra', { start: '15:00', end: '23:30' })
+    await savePlannedTime('2024-01-03', '18:00', '02:00')
+    await saveSettings({
+      ...defaultSettings(),
+      defaultShiftStart: '09:00',
+      defaultShiftEnd: '17:00',
+    })
+    const override = await db.overrides.where('date').equals('2024-01-03').first()
+    expect(override?.plannedStart).toBe('18:00')
+    expect(override?.plannedEnd).toBe('02:00')
+    expect(await db.shifts.count()).toBe(0)
+    const copy = await exportData()
+    await importData(copy)
+    expect((await db.overrides.get(override!.id))?.plannedStart).toBe('18:00')
+  })
+  it('отклоняет неправильное время атомарно', async () => {
+    await expect(setDay('2024-01-03', 'extra', { start: '27:00', end: '22:00' })).rejects.toThrow()
+    expect(await db.overrides.count()).toBe(0)
+  })
+  it('перенос и обратный перенос сохраняют время подработки', async () => {
+    await setDay('2024-01-03', 'extra', { start: '15:00', end: '23:00' })
+    await moveShift('2024-01-03', '2024-01-04')
+    await undoMove('2024-01-03')
+    expect((await db.overrides.where('date').equals('2024-01-03').first())?.plannedStart).toBe(
+      '15:00',
+    )
+  })
+})
 const payrollRule = (): PayrollRule => ({
   id: 'rule',
   effectiveFrom: '1900-01-01',

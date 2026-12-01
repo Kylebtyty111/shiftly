@@ -42,8 +42,9 @@ export function calendarExport(
   for (const d of dateRange(start, end)) {
     const state = scheduleDay(d, cycles, overrides, shifts)
     if (!state.isWork) continue
-    const begin = state.shift?.startTime || settings.defaultShiftStart,
-      finish = state.shift?.endTime || settings.defaultShiftEnd
+    const begin =
+        state.shift?.startTime || state.override?.plannedStart || settings.defaultShiftStart,
+      finish = state.shift?.endTime || state.override?.plannedEnd || settings.defaultShiftEnd
     lines.push(
       'BEGIN:VEVENT',
       `UID:shiftly-${d}@local.invalid`,

@@ -12,7 +12,8 @@ export function internalReminders(data: AppData, at = new Date()) {
     for (const date of dateRange(localDate, dayAdd(localDate, 8))) {
       const day = scheduleDay(date, data.cycles, data.overrides, data.shifts)
       if (!day.isWork || day.shift?.completionStatus === 'completed') continue
-      const startTime = day.shift?.startTime || data.settings.defaultShiftStart
+      const startTime =
+        day.shift?.startTime || day.override?.plannedStart || data.settings.defaultShiftStart
       const begin = new Date(`${date}T${startTime}`).getTime()
       if (at.getTime() >= begin - shiftReminder.offsetMinutes * 60000 && at.getTime() <= begin)
         result.push({
@@ -28,8 +29,8 @@ export function internalReminders(data: AppData, at = new Date()) {
     const missing = dateRange(since, dayAdd(localDate, 1)).filter((date) => {
       const day = scheduleDay(date, data.cycles, data.overrides, data.shifts)
       if (!day.isWork || day.shift?.completionStatus === 'completed') return false
-      const startTime = data.settings.defaultShiftStart,
-        endTime = data.settings.defaultShiftEnd
+      const startTime = day.override?.plannedStart || data.settings.defaultShiftStart,
+        endTime = day.override?.plannedEnd || data.settings.defaultShiftEnd
       const end = new Date(`${endTime <= startTime ? dayAdd(date, 1) : date}T${endTime}`).getTime()
       return at.getTime() >= end + fillReminder.offsetMinutes * 60000
     })

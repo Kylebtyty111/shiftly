@@ -15,6 +15,8 @@ import {
   shiftSchema,
   paymentSchema,
   allocationSchema,
+  dateSchema,
+  overrideSchema,
   uid,
   timestamps,
 } from '../domain/model'
@@ -86,8 +88,13 @@ export async function saveShift(shift: Shift) {
     })
   })
 }
-export async function setDay(date: string, action: 'extra' | 'cancel' | 'restore') {
-  await db.transaction('rw', [db.shifts, db.cycles, db.overrides], async () => {
+export async function setDay(
+  date: string,
+  action: 'extra' | 'cancel' | 'restore',
+  plan?: { start: string; end: string },
+) {
+  dateSchema.parse(date)
+  await db.transaction('rw', [db.shifts, db.cycles, db.overrides, db.settings], async () => {
     const state = scheduleDay(
       date,
       await db.cycles.toArray(),
@@ -102,6 +109,8 @@ export async function setDay(date: string, action: 'extra' | 'cancel' | 'restore
           id: state.override.id,
           date,
           overrideType: 'extra',
+          plannedStart: state.override.plannedStart,
+          plannedEnd: state.override.plannedEnd,
           note: '',
           ...timestamps(),
         })
@@ -113,19 +122,64 @@ export async function setDay(date: string, action: 'extra' | 'cancel' | 'restore
         })
     } else {
       if (action === 'extra' && state.isWork) throw new Error('На эту дату уже назначена смена.')
-      await db.overrides.put({
-        id: state.override?.id || uid(),
-        date,
-        overrideType: action === 'cancel' ? 'cancelled' : 'extra',
-        note: action === 'cancel' ? state.type : '',
-        ...timestamps(),
-      })
+      const settings = await db.settings.get('settings')
+      await db.overrides.put(
+        overrideSchema.parse({
+          id: state.override?.id || uid(),
+          date,
+          overrideType: action === 'cancel' ? 'cancelled' : 'extra',
+          note: action === 'cancel' ? state.type : '',
+          plannedStart: plan?.start || state.override?.plannedStart || settings?.defaultShiftStart,
+          plannedEnd: plan?.end || state.override?.plannedEnd || settings?.defaultShiftEnd,
+          ...timestamps(),
+        }),
+      )
       if (action === 'cancel' && state.shift)
         await db.shifts.update(state.shift.id, {
           completionStatus: 'cancelled',
           updatedAt: new Date().toISOString(),
         })
     }
+  })
+}
+export async function removeExtra(date: string) {
+  await db.transaction('rw', [db.shifts, db.overrides], async () => {
+    const override = await db.overrides.where('date').equals(date).first()
+    if (
+      !override ||
+      override.relatedOverrideId ||
+      !(
+        override.overrideType === 'extra' ||
+        (override.overrideType === 'cancelled' && override.note === 'extra')
+      )
+    )
+      throw new Error('На этой дате нет отдельной подработки.')
+    if (await db.shifts.where('date').equals(date).count())
+      throw new Error(
+        'У смены уже есть сохранённые данные. Чтобы сохранить заработок и историю, используйте отмену смены.',
+      )
+    await db.overrides.delete(override.id)
+  })
+}
+export async function savePlannedTime(date: string, start: string, end: string) {
+  await db.transaction('rw', [db.shifts, db.overrides, db.cycles], async () => {
+    const state = scheduleDay(
+      date,
+      await db.cycles.toArray(),
+      await db.overrides.toArray(),
+      await db.shifts.toArray(),
+    )
+    if (!state.isWork || !state.override)
+      throw new Error('Сначала добавьте подработку на эту дату.')
+    if (state.shift) throw new Error('Смена уже заполнена. Измените время в её финансовой записи.')
+    await db.overrides.put(
+      overrideSchema.parse({
+        ...state.override,
+        plannedStart: start,
+        plannedEnd: end,
+        updatedAt: new Date().toISOString(),
+      }),
+    )
   })
 }
 export async function moveShift(from: string, to: string) {
@@ -152,12 +206,16 @@ export async function moveShift(from: string, to: string) {
       relatedDate: to,
       relatedOverrideId: b,
       note: source.type,
+      plannedStart: source.override?.plannedStart,
+      plannedEnd: source.override?.plannedEnd,
       ...timestamps(),
     }
     const targetOverride: Override = {
       id: b,
       date: to,
       overrideType: 'moved',
+      plannedStart: source.override?.plannedStart,
+      plannedEnd: source.override?.plannedEnd,
       relatedDate: from,
       relatedOverrideId: sourceOverride.id,
       note: '',
@@ -196,6 +254,8 @@ export async function undoMove(date: string) {
         id: source.id,
         date,
         overrideType: 'extra',
+        plannedStart: source.plannedStart,
+        plannedEnd: source.plannedEnd,
         note: '',
         ...timestamps(),
       })

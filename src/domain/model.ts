@@ -55,6 +55,8 @@ export const overrideSchema = z
     overrideType: z.enum(['extra', 'cancelled', 'moved']),
     relatedDate: dateSchema.optional(),
     relatedOverrideId: id.optional(),
+    plannedStart: time.optional(),
+    plannedEnd: time.optional(),
     note: z.string().max(2000),
   })
   .strict()

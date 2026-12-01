@@ -1,3 +1,4 @@
+import { ChartTooltip } from '../components/ChartTooltip'
 import { confirmAction } from '../components/Confirmation'
 import { AppSelect, PickerInput } from '../components/controls'
 import { useMemo, useState } from 'react'
@@ -261,16 +262,18 @@ export function EarningsPage({ open }: { open: (m: ModalKind) => void }) {
                     <XAxis dataKey="label" tick={{ fill: 'var(--muted)', fontSize: 12 }} />
                     <YAxis tick={{ fill: 'var(--muted)', fontSize: 12 }} />
                     <Tooltip
-                      contentStyle={{
-                        background: 'var(--surface)',
-                        border: '1px solid var(--line)',
-                        borderRadius: 12,
+                      cursor={{
+                        stroke: 'var(--accent-ink)',
+                        strokeDasharray: '4 4',
+                        strokeOpacity: 0.5,
                       }}
-                      formatter={(v) =>
-                        chartMetric === 'hours'
-                          ? `${Number(v).toFixed(2)} ч`
-                          : moneyValue(Math.round(Number(v) * 100))
+                      content={
+                        <ChartTooltip
+                          currency={data.settings.currency}
+                          hours={chartMetric === 'hours'}
+                        />
                       }
+                      wrapperStyle={{ outline: 'none', zIndex: 5 }}
                     />
                     <Area
                       name={
@@ -307,8 +310,9 @@ export function EarningsPage({ open }: { open: (m: ModalKind) => void }) {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(v) => moneyValue(Number(v))}
-                      contentStyle={{ background: 'var(--surface)', borderRadius: 12 }}
+                      cursor={false}
+                      content={<ChartTooltip currency={data.settings.currency} cents />}
+                      wrapperStyle={{ outline: 'none', zIndex: 5 }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -349,6 +353,7 @@ export function EarningsPage({ open }: { open: (m: ModalKind) => void }) {
               <div className="chart">
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart
+                    margin={{ top: 14, right: 8, left: 0, bottom: 4 }}
                     data={Array.from({ length: 6 }, (_, i) => {
                       const m = monthAdd(month, i - 5)
                       return {
@@ -359,14 +364,38 @@ export function EarningsPage({ open }: { open: (m: ModalKind) => void }) {
                       }
                     })}
                   >
-                    <XAxis dataKey="label" tick={{ fill: 'var(--muted)' }} />
-                    <YAxis tick={{ fill: 'var(--muted)' }} width={45} />
-                    <Tooltip formatter={(v) => moneyValue(Math.round(Number(v) * 100))} />
+                    <CartesianGrid stroke="var(--line)" vertical={false} strokeDasharray="3 5" />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--muted)', fontSize: 12 }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--muted)', fontSize: 12 }}
+                      width={48}
+                      tickFormatter={(v) =>
+                        Number(v) >= 1000 ? `${Number(v) / 1000}к` : String(v)
+                      }
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'var(--accent-soft)', fillOpacity: 0.6, radius: 8 }}
+                      content={<ChartTooltip currency={data.settings.currency} />}
+                      wrapperStyle={{ outline: 'none', zIndex: 5 }}
+                    />
                     <Bar
                       name="Заработок"
                       dataKey="value"
                       fill="var(--accent-ink)"
-                      radius={[6, 6, 0, 0]}
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={42}
+                      activeBar={{
+                        fill: 'var(--accent)',
+                        stroke: 'var(--accent-ink)',
+                        strokeWidth: 1,
+                      }}
                     />
                   </BarChart>
                 </ResponsiveContainer>

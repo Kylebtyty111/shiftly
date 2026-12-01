@@ -109,6 +109,7 @@ export function AppSelect({
         type="button"
         className="control-trigger"
         aria-label={props['aria-label']}
+        aria-labelledby={props['aria-labelledby']}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={generated}
@@ -199,6 +200,9 @@ export function PickerInput({
     >
       <button
         ref={trigger}
+        id={props.id}
+        aria-label={props['aria-label']}
+        aria-labelledby={props['aria-labelledby']}
         type="button"
         className="control-trigger"
         disabled={disabled}

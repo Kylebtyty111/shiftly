@@ -1,4 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { X, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import {
   dateLabel,
@@ -22,12 +30,24 @@ export function Field({
   children: ReactNode
   hint?: string
 }) {
+  const fieldId = useId()
+  const controlId = isValidElement(children)
+    ? (children.props as { id?: string }).id || fieldId
+    : fieldId
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string; 'aria-labelledby'?: string }>, {
+        id: controlId,
+        'aria-labelledby': `${fieldId}-label`,
+      })
+    : children
   return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
+    <div className="field">
+      <label id={`${fieldId}-label`} htmlFor={controlId}>
+        {label}
+      </label>
+      {control}
       {hint && <small>{hint}</small>}
-    </label>
+    </div>
   )
 }
 export function Stat({

@@ -35,6 +35,10 @@ export function Home({ open }: { open: (m: ModalKind) => void }) {
     balance = total.employer - paid
   const nextWork = nextDay(now, true, data.cycles, data.overrides, data.shifts),
     nextRest = nextDay(now, false, data.cycles, data.overrides, data.shifts)
+  const nextWorkStart = nextWork
+    ? data.overrides.find((o) => o.date === nextWork)?.plannedStart ||
+      data.settings.defaultShiftStart
+    : data.settings.defaultShiftStart
   const nextPayment = data.periods
     .filter((p) => p.expectedPaymentDate >= now)
     .sort((a, b) => a.expectedPaymentDate.localeCompare(b.expectedPaymentDate))[0]
@@ -152,8 +156,8 @@ export function Home({ open }: { open: (m: ModalKind) => void }) {
       </div>
       {reminder('shift') && nextWork && (
         <p className="inline-hint">
-          Ближайшая смена {dateLabel(nextWork, 'd MMMM')} в {data.settings.defaultShiftStart}.
-          Напоминания работают при открытом приложении.
+          Ближайшая смена {dateLabel(nextWork, 'd MMMM')} в {nextWorkStart}. Напоминания работают
+          при открытом приложении.
         </p>
       )}
       {nextPayment && reminder('payment') && (

@@ -17,6 +17,7 @@ const SettingsPage = lazy(() =>
 )
 import { Sheet, Field, PeriodLabel } from '../components/ui'
 import { ShiftForm } from '../features/ShiftForm'
+import { PlannedTimeForm } from '../features/PlannedTimeForm'
 import { CycleForm } from '../features/CycleForm'
 import { PaymentForm } from '../features/PaymentForm'
 import {
@@ -38,12 +39,14 @@ export type ModalKind =
   | { kind: 'cycle'; date: string }
   | { kind: 'move'; date: string }
   | { kind: 'extra'; date: string }
+  | { kind: 'plan'; date: string }
   | { kind: 'payment'; payment?: Payment }
   | { kind: 'settings'; section: string }
   | { kind: 'payroll' }
   | { kind: 'erase' }
 function ModalContent({ modal, done }: { modal: ModalKind; done: () => void }) {
   if (modal.kind === 'shift') return <ShiftForm date={modal.date} done={done} />
+  if (modal.kind === 'plan') return <PlannedTimeForm date={modal.date} done={done} />
   if (modal.kind === 'payment') return <PaymentForm payment={modal.payment} done={done} />
   if (modal.kind === 'cycle') return <CycleForm date={modal.date} done={done} />
   if (modal.kind === 'settings') return <SettingsForm section={modal.section} done={done} />
@@ -60,6 +63,9 @@ function DateAction({
 }) {
   const [date, setDate] = useState(modal.kind === 'move' ? dayAdd(modal.date, 1) : modal.date),
     { run, busy } = useFeedback()
+  const { settings } = useAppData()
+  const [start, setStart] = useState(settings.defaultShiftStart)
+  const [end, setEnd] = useState(settings.defaultShiftEnd)
   return (
     <form
       className="form-grid"
@@ -74,7 +80,10 @@ function DateAction({
           return
         if (
           await run(
-            () => (modal.kind === 'move' ? moveShift(modal.date, date) : setDay(date, 'extra')),
+            () =>
+              modal.kind === 'move'
+                ? moveShift(modal.date, date)
+                : setDay(date, 'extra', { start, end }),
             modal.kind === 'move' ? 'Смена перенесена' : 'Подработка добавлена',
           )
         )
@@ -96,6 +105,26 @@ function DateAction({
           onChange={(e) => setDate(e.target.value)}
         />
       </Field>
+      {modal.kind === 'extra' && (
+        <div className="two">
+          <Field label="Начало подработки">
+            <PickerInput
+              type="time"
+              required
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </Field>
+          <Field label="Окончание подработки">
+            <PickerInput
+              type="time"
+              required
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </Field>
+        </div>
+      )}
       <button className="primary" disabled={busy}>
         Подтвердить
       </button>
@@ -333,6 +362,7 @@ function Shell() {
     cycle: 'Новый рабочий цикл',
     move: 'Перенос смены',
     extra: 'Дополнительная смена',
+    plan: 'Время запланированной смены',
     payment: 'Полученная выплата',
     settings: 'Настройки',
     payroll: 'Расчётные периоды',

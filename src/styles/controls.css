@@ -245,3 +245,48 @@
   width: 100px;
   height: 100px;
 }
+.chart-tooltip {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 13px 16px;
+  box-shadow: 0 8px 28px #0002;
+  max-width: min(280px, 75vw);
+  font-size: 0.875rem;
+}
+.chart-tooltip-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin-bottom: 8px;
+}
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  line-height: 1.6;
+}
+.chart-tooltip-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-tooltip-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.chart-tooltip-row strong {
+  color: var(--text);
+  white-space: nowrap;
+}
+.chart .recharts-active-bar,
+.chart .recharts-layer:focus {
+  outline: none;
+}
+.chart .recharts-cartesian-axis-line,
+.chart .recharts-cartesian-axis-tick-line {
+  stroke: var(--line);
+}

@@ -5,7 +5,7 @@ import { useAppData, useFeedback } from '../app/context'
 import { scheduleDay, dayTypes } from '../domain/schedule'
 import { dateLabel, today } from '../domain/dates'
 import { earnings, money } from '../domain/money'
-import { setDay, undoMove } from '../services/repository'
+import { setDay, undoMove, removeExtra } from '../services/repository'
 import type { ModalKind } from '../app/App'
 export function DayDetails({ date, open }: { date: string; open: (modal: ModalKind) => void }) {
   const data = useAppData(),
@@ -29,7 +29,7 @@ export function DayDetails({ date, open }: { date: string; open: (modal: ModalKi
       <h3>{dayTypes[state.type]}</h3>
       <p className="muted">
         {state.isWork
-          ? `${s?.startTime || data.settings.defaultShiftStart} — ${s?.endTime || data.settings.defaultShiftEnd} · ${filled ? 'Смена заполнена' : date < today() ? 'Ожидает заполнения' : 'Запланирована'}`
+          ? `${s?.startTime || state.override?.plannedStart || data.settings.defaultShiftStart} — ${s?.endTime || state.override?.plannedEnd || data.settings.defaultShiftEnd} · ${filled ? 'Смена заполнена' : date < today() ? 'Ожидает заполнения' : 'Запланирована'}`
           : state.override?.relatedDate
             ? `Перенесена на ${dateLabel(state.override.relatedDate)}`
             : 'Время для себя и новых планов'}
@@ -88,6 +88,35 @@ export function DayDetails({ date, open }: { date: string; open: (modal: ModalKi
         </>
       )}
       <div className="form-grid compact-gap">
+        {state.isWork && state.override && !s && (
+          <button className="secondary full" onClick={() => open({ kind: 'plan', date })}>
+            <Pencil size={18} />
+            Изменить время смены
+          </button>
+        )}
+        {!s &&
+          !state.override?.relatedOverrideId &&
+          (state.type === 'extra' ||
+            (state.type === 'cancelled' && state.override?.note === 'extra')) && (
+            <button
+              className="text-button"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  await confirmAction(
+                    'Убрать случайно добавленную подработку? Вернётся обычный день по основному графику, без отметки об отмене.',
+                    { title: 'Убрать подработку?', action: 'Убрать подработку' },
+                  )
+                )
+                  await run(
+                    () => removeExtra(date),
+                    'Подработка убрана. День возвращён по графику.',
+                  )
+              }}
+            >
+              Убрать подработку
+            </button>
+          )}
         {state.isWork && date <= today() && (
           <button className="primary full" onClick={() => open({ kind: 'shift', date })}>
             {filled ? <Pencil size={18} /> : <Plus size={20} />}
@@ -98,7 +127,7 @@ export function DayDetails({ date, open }: { date: string; open: (modal: ModalKi
           <button
             className="secondary full"
             disabled={busy}
-            onClick={() => run(() => setDay(date, 'extra'), 'Дополнительная смена добавлена')}
+            onClick={() => open({ kind: 'extra', date })}
           >
             <Plus size={18} />
             Добавить подработку
