@@ -9,6 +9,7 @@ import {
   type PayrollRule,
 } from '../domain/model'
 import { exportData, importData, validateBackup } from '../services/backup'
+import { clearHistoryRange, previewHistoryRemoval } from '../services/history'
 import {
   initialize,
   moveShift,
@@ -60,6 +61,59 @@ beforeEach(async () => {
   await db.metadata.update('metadata', { onboardingCompleted: true })
 })
 afterAll(() => db.close())
+describe('Очистка истории по месяцам', () => {
+  it('удаляет записи на обеих границах диапазона и распределения только удалённых выплат', async () => {
+    await saveRule(payrollRule())
+    const periods = await db.periods.toArray()
+    const payment = {
+      id: 'jan',
+      paymentDate: '2024-01-31',
+      paymentType: 'salary' as const,
+      amount: 10000,
+      note: '',
+      ...timestamps(),
+    }
+    await savePayment(payment, [
+      { id: 'a', paymentId: 'jan', payrollPeriodId: periods[0].id, allocatedAmount: 4000 },
+      { id: 'b', paymentId: 'jan', payrollPeriodId: periods[1].id, allocatedAmount: 6000 },
+    ])
+    await savePayment({ ...payment, id: 'mar', paymentDate: '2024-03-01' }, [
+      { id: 'c', paymentId: 'mar', payrollPeriodId: periods[0].id, allocatedAmount: 10000 },
+    ])
+    await db.shifts.bulkAdd([
+      shift,
+      { ...shift, id: 'feb', date: '2024-02-29' },
+      { ...shift, id: 'outside', date: '2024-03-01' },
+    ])
+    await setDay('2024-01-03', 'extra')
+    const preview = await previewHistoryRemoval('2024-01', '2024-02')
+    expect(preview.removedShifts.map((entry) => entry.id).sort()).toEqual(['feb', 's'])
+    expect(preview.before).toBe(1060000)
+    expect(preview.after).toBe(350000)
+    await clearHistoryRange('2024-01', '2024-02', preview)
+    expect(await db.shifts.toCollection().primaryKeys()).toEqual(['outside'])
+    expect(await db.payments.toCollection().primaryKeys()).toEqual(['mar'])
+    expect(await db.allocations.toCollection().primaryKeys()).toEqual(['c'])
+    expect(await db.overrides.count()).toBe(1)
+    expect(await db.cycles.count()).toBe(1)
+    expect(await db.periods.count()).toBe(periods.length)
+    await expect(exportData()).resolves.toBeDefined()
+  })
+
+  it('отказывается удалять записи, изменившиеся после просмотра', async () => {
+    await db.shifts.add(shift)
+    const preview = await previewHistoryRemoval('2024-01', '2024-01')
+    await db.shifts.update(shift.id, { note: 'Новая заметка' })
+    await expect(clearHistoryRange('2024-01', '2024-01', preview)).rejects.toThrow(
+      'История изменилась',
+    )
+    expect((await db.shifts.get(shift.id))?.note).toBe('Новая заметка')
+  })
+
+  it('отклоняет обратный диапазон месяцев', async () => {
+    await expect(previewHistoryRemoval('2024-02', '2024-01')).rejects.toThrow()
+  })
+})
 describe('Планирование подработки', () => {
   it('убирает случайную подработку полностью и возвращает выходной', async () => {
     await setDay('2024-01-03', 'extra')

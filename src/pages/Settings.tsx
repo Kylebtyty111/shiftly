@@ -18,6 +18,7 @@ import { Field, PeriodLabel } from '../components/ui'
 import { db } from '../database/db'
 import { dateLabel, today, monthAdd, dayAdd } from '../domain/dates'
 import { backupSchema, type Backup } from '../domain/model'
+import { HistoryCleanup } from '../features/HistoryCleanup'
 import { validateBackup, exportData, importData, shareOrDownload } from '../services/backup'
 import { calendarExport, csvExport } from '../services/exports'
 import type { ModalKind } from '../app/App'
@@ -415,6 +416,7 @@ export function SettingsPage({
           Запросить постоянное хранение
         </button>
         <hr />
+        <HistoryCleanup backup={() => backup()} />
         <button className="danger-quiet" onClick={() => open({ kind: 'erase' })}>
           <Trash2 size={17} />
           Очистить все данные
